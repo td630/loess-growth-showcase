@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="1990–2010 年黄土高原热量生长季、逐日降水、气温与作物发育的交互三维图谱。">
+  <title>原上生长季｜黄土高原水热与粮食图谱 · 公开展示版</title>
+  <link rel="stylesheet" href="atlas.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a href="#top" class="brand"><i aria-hidden="true"></i><span>原上生长季</span></a>
+      <nav aria-label="图谱目录">
+        <a href="#terrain" data-nav="terrain" aria-current="location">地形</a>
+        <a href="#season" data-nav="season">生长季</a>
+        <a href="#rain" data-nav="rain">降水</a>
+        <a href="#heat" data-nav="heat">气温</a>
+        <a href="#crop" data-nav="crop">作物</a>
+        <a href="#methods">数据说明</a>
+      </nav>
+      <span class="header-meta">黄土高原 <b>·</b> 1990—2010</span>
+    </div>
+  </header>
+  <main id="top" class="shell">
+    <div class="intro">
+      <div><p class="kicker"><span></span> 黄土高原 · 公开展示版</p><h1>水热条件下的<span>粮食生长轨迹</span></h1></div>
+      <p class="intro-note">绕黄土高原观察山地、河谷和坡面。切换省、市、县，查看地形、水热与作物。</p>
+    </div>
+    <div id="story">
+      <section id="terrain" class="chapter terrain" data-chapter="terrain" aria-labelledby="terrain-title">
+        <header class="chapter-heading"><h2 id="terrain-title">地形与坡面</h2><p>平移或旋转黄土高原，调整地形夸张，观察山脊、沟谷和坡面。</p></header>
+        <div class="scene-mount">
+          <div id="explorer" class="explorer">
+            <div class="workspace">
+              <div class="map-panel">
+                <div class="map-toolbar">
+                  <div id="metrics" class="pills" aria-label="图层指标"></div>
+                  <div id="crop-tools" class="crop-tools" hidden>
+                    <label>作物<select id="crop-select" aria-label="作物类型"></select></label>
+                    <div class="pills" id="crop-view" aria-label="作物图层">
+                      <button type="button" data-crop-view="phase" aria-pressed="false">发育推演</button>
+                      <button type="button" data-crop-view="area" aria-pressed="true">年度收获面积</button>
+                    </div>
+                  </div>
+                  <label class="year-control" id="year-control" hidden>年份<select id="year" aria-label="地图年份"></select></label>
+                </div>
+                <div class="map-frame" id="map-frame">
+                  <canvas id="raster" aria-hidden="true"></canvas>
+                  <canvas id="effects" aria-hidden="true"></canvas>
+                  <canvas id="map" tabindex="0" aria-label="交互地图" aria-describedby="map-help"></canvas>
+                  <div class="map-badge"><i aria-hidden="true"></i><strong id="map-caption">黄土高原</strong><small id="map-resolution"></small></div>
+                  <div class="map-tools" aria-label="地图视角">
+                    <button type="button" id="zoom-in" aria-label="放大" title="放大">+</button>
+                    <button type="button" id="zoom-out" aria-label="缩小" title="缩小">−</button>
+                    <button type="button" id="view-toggle" aria-label="切换俯视和三维" title="切换俯视和三维">3D</button>
+                    <button type="button" id="expand-map" aria-label="铺满浏览器窗口" title="铺满浏览器窗口" aria-pressed="false">⛶</button>
+                    <button type="button" id="reset" aria-label="回到全域" title="回到全域">⌖</button>
+                  </div>
+                  <button type="button" id="particle-toggle" class="overlay-button" aria-pressed="true" hidden>雨滴效果</button>
+                  <div class="map-key" id="legend"></div>
+                  <div class="scalebox" aria-hidden="true"><strong id="north-mark">↑ N</strong><span id="scale-bar"></span><small id="scale-distance"></small></div>
+                  <div id="map-tooltip" class="map-tooltip" hidden></div>
+                  <div class="map-status" id="status" role="status">正在读取区域数据…</div>
+                </div>
+                <button type="button" id="map-resize" class="map-resize" aria-label="拖动调整地图高度，也可以按上下方向键" title="拖动调整地图高度"><span aria-hidden="true"></span>拖动调整高度</button>
+                <div class="map-footer">
+                  <div id="scales" class="scale-control" aria-label="空间尺度"></div>
+                  <div class="view-controls">
+                    <label class="pitch-label">夸张 <input id="relief-scale" type="range" min="1" max="48" value="28" aria-label="地形纵向夸张倍数"><output id="relief-scale-value">28×</output></label>
+                  </div>
+                </div>
+                <div class="map-help" id="map-help">左键拖动平移 · 右键或 Shift＋左键横拖旋转、竖拖俯仰 · 滚轮缩放 · 双击聚焦行政区</div>
+              </div>
+              <aside class="inspector" aria-labelledby="place-title">
+                <div class="inspector-top"><p class="kicker" id="detail-kind">区域详情</p><button id="clear" type="button" class="small-button">返回全域</button></div>
+                <h3 id="place-title">黄土高原</h3>
+                <p class="place-meta" id="place-meta">全域 · 2010 年</p>
+                <form id="locate" class="locate" role="search">
+                  <label class="sr-only" for="place-input">搜索省、市或县</label>
+                  <input id="place-input" type="search" list="place-options" autocomplete="off" placeholder="搜索省、市或县">
+                  <datalist id="place-options"></datalist>
+                  <button type="submit" aria-label="定位" title="定位">⌕</button>
+                </form>
+                <p id="locate-message" class="sr-only" role="status"></p>
+                <div id="terrain-detail">
+                  <div class="focus-stat"><span>海拔</span><div><strong id="elevation-value">—</strong><small>m</small></div></div>
+                  <div class="stat-grid">
+                    <div><span>坡度</span><strong id="slope-value">—</strong></div>
+                    <div><span>下坡方向</span><strong id="aspect-value">—</strong></div>
+                    <div><span>3 × 3 邻域高差</span><strong id="relief-value">—</strong></div>
+                    <div id="terrain-range-cell"><span>区域海拔范围</span><strong id="terrain-range">—</strong></div>
+                  </div>
+                  <p class="inspector-note" id="terrain-detail-note"></p>
+                </div>
+                <div id="season-detail" hidden>
+                  <div class="focus-stat"><span>生长季长度</span><div><strong id="stat-gsl">—</strong><small>天</small></div><div id="season-band" class="season-band"></div></div>
+                  <div class="stat-grid">
+                    <div><span>生长季开始</span><strong id="stat-sos">—</strong></div>
+                    <div><span>生长季结束</span><strong id="stat-eos">—</strong></div>
+                    <div class="water"><span>季内累计降水</span><strong id="stat-rain">—</strong></div>
+                    <div class="heat"><span>季内平均气温</span><strong id="stat-temp">—</strong></div>
+                  </div>
+                </div>
+                <div id="rain-detail" hidden>
+                  <div class="focus-stat"><span id="rain-primary-label">当日降水</span><div><strong id="rain-primary">—</strong><small>mm</small></div></div>
+                  <div class="stat-grid"><div><span id="rain-secondary-label">季内累计降水</span><strong id="rain-secondary">—</strong></div><div><span>日期</span><strong id="rain-date">—</strong></div></div>
+                  <p class="inspector-note">雨滴数量随当前图层雨量增加。切换省、市、县后，以区内面积加权雨量驱动粒子。</p>
+                  <p class="inspector-source">降水源 · CHM_PRE V2 · 行政区日均雨量</p>
+                </div>
+                <div id="heat-detail" hidden>
+                  <div class="focus-stat"><span id="heat-primary-label">当日平均气温</span><div><strong id="heat-primary">—</strong><small id="heat-unit">°C</small></div></div>
+                  <div class="stat-grid"><div><span>当日地表短波辐射</span><strong id="solar-value">—</strong><small>MJ/m²/日</small></div><div><span>季内平均气温</span><strong id="heat-season">—</strong><small>°C</small></div></div>
+                  <label class="sun-control" for="sun-hour"><span>太阳时角</span><output id="sun-hour-value">13:00</output></label>
+                  <input id="sun-hour" type="range" min="6" max="18" step=".25" value="13" aria-label="光照方向的当地太阳时">
+                  <p class="inspector-note">色带对应气温或辐射。地形光效由当日短波辐射与太阳方向共同驱动。</p>
+                  <p class="inspector-source">气温源 · Zhao 等约 1 km · 行政区日均气温</p>
+                </div>
+                <div id="crop-detail" hidden>
+                  <div class="botanical">
+                    <div><span id="plant-type">冬小麦示例</span><strong id="plant-stage">—</strong></div>
+                    <canvas id="plant" aria-label="作物示例动画，随日期或阶段切换显示形态。"></canvas>
+                  </div>
+                  <div id="plant-steps" class="plant-steps" aria-label="作物阶段"></div>
+                  <div id="crop-values"></div>
+                  <p class="inspector-note" id="plant-note"></p>
+                </div>
+                <button class="small-button drill" type="button" id="drill" hidden></button>
+              </aside>
+            </div>
+            <div class="time-card" id="timeline" hidden>
+              <div class="day-summary">
+                <button id="play" class="play" type="button" aria-label="播放年内时间轴" title="播放年内时间轴">▶</button>
+                <div><span>年内时间轴</span><strong id="date-label">07 月 20 日</strong></div>
+              </div>
+              <div class="time-slider">
+                <label class="sr-only" for="day">选择年内日期</label>
+                <input id="day" type="range" min="1" max="365" value="201">
+                <div id="months" class="months" aria-label="跳转到月份"></div>
+              </div>
+              <div class="daily-badges"><span class="heat"><i></i><b id="day-temp">—</b> °C</span><span class="water"><i></i><b id="day-rain">—</b> mm</span></div>
+            </div>
+            <details class="profiles" id="profiles" hidden>
+              <summary>查看所选地点的逐日剖面与年际变化 <span id="series-location">黄土高原</span></summary>
+              <div class="chart-grid" id="series">
+                <article class="chart-card">
+                  <header><div><h3>逐日气温与降水</h3><p>拖动剖面定位日期。</p></div><div class="chart-key"><span class="heat">━ 气温</span><span class="water">▮ 降水</span></div></header>
+                  <canvas id="daily-chart" aria-label="逐日气温与降水剖面"></canvas>
+                  <div id="chart-readout" class="chart-readout"></div>
+                </article>
+                <article class="chart-card">
+                  <header><div><h3>年际变化</h3><p>点击节点切换年份。</p></div><select id="trend-metric" aria-label="年际趋势指标"></select></header>
+                  <canvas id="trend" tabindex="0" aria-label="行政区年际趋势。点击或按方向键切换年份。"></canvas>
+                  <div id="trend-readout" class="chart-readout"></div>
+                </article>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+      <section id="season" class="chapter season" data-chapter="season" aria-labelledby="season-title">
+        <header class="chapter-heading"><h2 id="season-title">热量生长季</h2><p>比较什么时候开始、什么时候结束，以及持续多久。</p></header>
+        <div class="scene-mount"></div>
+      </section>
+      <section id="rain" class="chapter rain" data-chapter="rain" aria-labelledby="rain-title">
+        <header class="chapter-heading"><h2 id="rain-title">降水落向哪里</h2><p>播放逐日雨量，或比较一个生长季累积了多少雨。</p></header>
+        <div class="scene-mount"></div>
+      </section>
+      <section id="heat" class="chapter heat" data-chapter="heat" aria-labelledby="heat-title">
+        <header class="chapter-heading"><h2 id="heat-title">太阳照亮高原</h2><p>把气温色带与地表短波辐射叠合，转动视角比较受光坡面。</p></header>
+        <div class="scene-mount"></div>
+      </section>
+      <section id="crop" class="chapter crop" data-chapter="crop" aria-labelledby="crop-title">
+        <header class="chapter-heading"><h2 id="crop-title">从种子到成熟</h2><p>选一种作物，跟随时间轴看右侧植株的阶段变化。</p></header>
+        <div class="scene-mount"></div>
+      </section>
+    </div>
+    <section id="methods" class="methods-section" aria-labelledby="methods-title">
+      <h2 id="methods-title">数据与读图口径</h2>
+      <details><summary>展示数据范围</summary><p>公开页面提供全域、7 个省级单元、44 个市级单元和 278 个县域的汇总数值、行政区边界底图和平均化地形。行政区边界采用 2010 年固定县界。</p></details>
+      <details><summary>三维地形、坡度与坡向</summary><p>依据 DEM.tif 绘制三维地形。地形底图使用 0.025° 格内有效高程均值，边缘以最近有效高程延续表面。行政区汇总采用约 0.0083° 的派生地形格，按 WGS84 地面距离计算坡度。坡向从正北顺时针计，并按面积加权求圆周方向。邻域高差为展示格及周围共 3 × 3 格的最高与最低高程之差。纵向夸张仅用于显示。</p></details>
+      <details><summary>热量生长季与行政区汇总</summary><p>生长季起止日和长度使用随资料提供的 SOS、EOS、GSL。识别口径为居中 5 日平均气温达到 10 °C 的最长连续时段，初日和终日均计入，日序保留闰日。区内按像元面积和行政区覆盖比例加权。</p></details>
+      <details><summary>降水来源与粒子密度</summary><p>每日降水采用 CHM_PRE V2，源格间距 0.1°。季内降水为各生长季像元始日至终日内的降水之和，再按区域覆盖面积汇总。公开地图的逐日降水精度为 1 mm，粒子密度随区域雨量变化。</p></details>
+      <details><summary>气温、辐射与受光</summary><p>1990–2010 年日均气温采用 Zhao 等的 MLP MeanTEM，源格间距约 1 km。每个行政区的逐日气温按像元与行政区的交叠面积加权，公开值取整到 0.5 °C。季内均温按照各像元生长季的起止日计算，再按面积汇总。日累计地表短波下行辐射采用 NASA POWER ALLSKY_SFC_SW_DWN，源格间距 1°，采用 UTC 日，公开值取整到 1 MJ/m²/日。区域辐射用于调整照明强度，太阳时角改变照明方向。</p><p><a href="https://doi.org/10.11888/Atmos.tpdc.301341" target="_blank" rel="noopener noreferrer">Zhao 等 1 km 日均气温</a> · <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA POWER 地表辐射</a></p></details>
+      <details><summary>作物收获面积与发育动画</summary><p>14 类作物的收获面积采用 Li 等（2025）的年度估算。按作物格与行政区的交叠比例分摊面积，区内总面积用于详情，除以区内平方千米数后得到地图显示的收获面积密度。玉米和大豆根据地区热量生长季与日均气温推演积温阶段。冬小麦及其他作物的植株变化采用教学日历。</p><p><a href="https://doi.org/10.1038/s41597-025-05572-x" target="_blank" rel="noopener noreferrer">作物数据论文</a> · <a href="https://doi.org/10.6084/m9.figshare.26028769" target="_blank" rel="noopener noreferrer">原始数据集</a></p></details>
+    </section>
+  </main>
+  <footer><div class="shell"><span>原上生长季</span><span>黄土高原 · 互联网地图作业</span></div></footer>
+  <script src="data/geo.js"></script>
+  <script src="data/trends.js"></script>
+  <script src="data/terrain.js"></script>
+  <script src="map-math.js" defer></script>
+  <script src="terrain-view.js" defer></script>
+  <script src="plant-view.js" defer></script>
+  <script src="atlas.js" defer></script>
+  <script src="atlas-map.js" defer></script>
+</body>
+</html>
+
