@@ -180,3 +180,23 @@ footer .shell{display:flex;justify-content:space-between;gap:12px}
   .view-controls{gap:7px}.view-controls .pitch-label input{width:47px}.view-controls .small-button{font-size:11px}
   .header-inner nav{gap:8px}
 }
+
+#touch-orbit{font-size:11px}
+#view-toggle{background:#eef4eb;color:#34583e}
+@media(max-width:650px){
+  .map-toolbar{flex-wrap:wrap;row-gap:4px}
+  .map-frame{height:clamp(280px,45svh,420px)}
+  .map-tools{display:flex}
+  .map-tools button{width:44px;height:44px}
+  .map-tools button+button{border-top:0;border-left:1px solid #e0ddd2}
+  .map-badge{top:59px;max-width:calc(100% - 14px)}
+  .overlay-button{top:59px;right:7px;left:auto}
+  .map-footer{gap:5px}
+  .scale-control{max-width:100%;flex-wrap:wrap}
+  .scale-control button,.pills button,.year-control select,.crop-tools select{min-height:44px}
+  .scale-control button{min-width:44px;padding-inline:7px}
+  .map-resize,.overlay-button,.view-controls .small-button{min-height:36px}
+  .time-card #play{min-width:44px;min-height:44px}
+  .time-slider input[type=range]{min-height:36px}
+  .locate input,.compact button{min-height:40px}
+}

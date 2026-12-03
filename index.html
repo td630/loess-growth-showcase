@@ -47,20 +47,23 @@
                   <label class="year-control" id="year-control" hidden>年份<select id="year" aria-label="地图年份"></select></label>
                 </div>
                 <div class="map-frame" id="map-frame">
-                  <canvas id="raster" aria-hidden="true"></canvas>
+                  <canvas id="flat-map" aria-hidden="true"></canvas>
+                  <canvas id="raster" aria-hidden="true" hidden></canvas>
                   <canvas id="effects" aria-hidden="true"></canvas>
                   <canvas id="map" tabindex="0" aria-label="交互地图" aria-describedby="map-help"></canvas>
                   <div class="map-badge"><i aria-hidden="true"></i><strong id="map-caption">黄土高原</strong><small id="map-resolution"></small></div>
                   <div class="map-tools" aria-label="地图视角">
                     <button type="button" id="zoom-in" aria-label="放大" title="放大">+</button>
                     <button type="button" id="zoom-out" aria-label="缩小" title="缩小">−</button>
-                    <button type="button" id="view-toggle" aria-label="切换俯视和三维" title="切换俯视和三维">3D</button>
+                    <button type="button" id="view-toggle" aria-label="当前 2D，切换到 3D 地形" title="切换到 3D 地形">2D</button>
+                    <button type="button" id="touch-orbit" aria-pressed="false" aria-label="切换单指旋转与平移" hidden>旋转</button>
                     <button type="button" id="expand-map" aria-label="铺满浏览器窗口" title="铺满浏览器窗口" aria-pressed="false">⛶</button>
                     <button type="button" id="reset" aria-label="回到全域" title="回到全域">⌖</button>
                   </div>
                   <button type="button" id="particle-toggle" class="overlay-button" aria-pressed="true" hidden>雨滴效果</button>
                   <div class="map-key" id="legend"></div>
                   <div class="scalebox" aria-hidden="true"><strong id="north-mark">↑ N</strong><span id="scale-bar"></span><small id="scale-distance"></small></div>
+                  <div class="map-status" id="view-status" role="status" hidden></div>
                   <div id="map-tooltip" class="map-tooltip" hidden></div>
                   <div class="map-status" id="status" role="status">正在读取区域数据…</div>
                 </div>
@@ -68,7 +71,7 @@
                 <div class="map-footer">
                   <div id="scales" class="scale-control" aria-label="空间尺度"></div>
                   <div class="view-controls">
-                    <label class="pitch-label">夸张 <input id="relief-scale" type="range" min="1" max="48" value="28" aria-label="地形纵向夸张倍数"><output id="relief-scale-value">28×</output></label>
+                    <label class="pitch-label" hidden>夸张 <input id="relief-scale" type="range" min="1" max="48" value="28" aria-label="地形纵向夸张倍数"><output id="relief-scale-value">28×</output></label>
                   </div>
                 </div>
                 <div class="map-help" id="map-help">左键拖动平移 · 右键或 Shift＋左键横拖旋转、竖拖俯仰 · 滚轮缩放 · 双击聚焦行政区</div>
@@ -189,7 +192,7 @@
   <footer><div class="shell"><span>原上生长季</span><span>黄土高原 · 互联网地图作业</span></div></footer>
   <script src="data/geo.js"></script>
   <script src="data/trends.js"></script>
-  <script src="data/terrain.js"></script>
+  <script src="data/terrain-summary.js"></script>
   <script src="map-math.js" defer></script>
   <script src="terrain-view.js" defer></script>
   <script src="plant-view.js" defer></script>

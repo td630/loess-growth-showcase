@@ -1,7 +1,7 @@
 "use strict";
 
-function createTerrainSurface(canvas,terrain,mask,season) {
-  const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,depth:true,premultipliedAlpha:false});
+function createTerrainSurface(canvas,terrain,mask,season,compact=false) {
+  const gl=canvas.getContext("webgl2",{alpha:true,antialias:!compact,depth:true,premultipliedAlpha:false});
   if(!gl) return null;
   const vertex=`#version 300 es
   precision highp float; precision highp isampler2D;
@@ -122,7 +122,7 @@ function createTerrainSurface(canvas,terrain,mask,season) {
   const u=name=>gl.getUniformLocation(program,name);
   const uniforms=Object.fromEntries(["dem","zone","tileBounds","camera","projection","rotation","tilt","viewport","layerBox","solarBox",
     "range","ramp[0]","direction","steps","type","byArea","solarArea","lightMode","pick","showGrid","reliefStyle"].map(name=>[name,u(name)]));
-  const gridX=244,gridY=200,vertexCount=(gridX+1)*(gridY+1);
+  const gridX=compact?128:244,gridY=compact?104:200,vertexCount=(gridX+1)*(gridY+1);
   const vertices=new Float32Array(vertexCount*2);
   const indices=new Uint16Array(gridX*gridY*6);
   let offset=0;
@@ -241,7 +241,7 @@ function createTerrainSurface(canvas,terrain,mask,season) {
       const {item,view,sun}=last;
       pass(item,view,sun,native?2:1);
       const bytes=new Uint8Array(4);
-      gl.readPixels(clamp(Math.floor(x*view.dpr),0,pickWidth-1),clamp(pickHeight-1-Math.floor(y*view.dpr),0,pickHeight-1),
+      gl.readPixels(clamp(Math.floor(x*canvas.width/view.width),0,pickWidth-1),clamp(pickHeight-1-Math.floor(y*canvas.height/view.height),0,pickHeight-1),
         1,1,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       return bytes[0]+256*bytes[1]+65536*bytes[2]-1;

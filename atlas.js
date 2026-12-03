@@ -45,7 +45,7 @@ const seasonalKeys=["gsl","sos","eos","rain","temp"];
 const chapterMetrics={terrain:["elevation","relief","slope","aspect"],season:["gsl","sos","eos"],rain:["dayRain","rain"],heat:["dayTemp","temp","solar"]};
 const scaleNames={auto:"自动",terrain:"地形底图",province:"省级",city:"市级",county:"县域",region:"全域"};
 const cropCodes=new Map(meta.crops);
-const state={year:2010,day:201,chapter:"terrain",metric:"elevation",scale:"terrain",autoScale:false,crop:"whea",
+const state={year:2010,day:201,chapter:"terrain",metric:"elevation",scale:"province",autoScale:false,crop:"whea",
   cropView:"area",trendMetric:"gsl",selected:"plateau",active:null,hover:null,timer:null,
   hour:13,particles:true};
 const registry=window.atlasAssets=new Map(),loaded=new Map(),pendingYears=new Map();
@@ -55,7 +55,7 @@ let sequence=0,sceneSections;
 
 
 async function unpack(encoded, Typed) {
-  const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+  const bytes = Uint8Array.fromBase64?Uint8Array.fromBase64(encoded):Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
   const buffer = await new Response(stream).arrayBuffer();
   return Typed ? new Typed(buffer) : JSON.parse(new TextDecoder().decode(buffer));
@@ -320,6 +320,7 @@ function fullDaily() {
 }
 const dailyPadding = {left:40,right:16,top:15,bottom:27};
 function drawDaily() {
+  if(!$("profiles").open || $("profiles").hidden)return;
   const m=canvasMetrics($("daily-chart"));
   if(!m) return;
   const {c,w,h}=m,{left,right,top,bottom}=dailyPadding;
@@ -385,6 +386,7 @@ function drawDaily() {
 const trendPad={left:39,right:18,top:16,bottom:30};
 let trendHovered=null;
 function drawTrend() {
+  if(!$("profiles").open || $("profiles").hidden)return;
   const m=canvasMetrics($("trend"));
   if(!m || !window.atlasHistory) return;
   const {c,w,h}=m,{left,right,top,bottom}=trendPad;
@@ -458,19 +460,19 @@ function refreshControls(){
   }
 }
 function update(dayOnly=false) {
+  loadTerrainLayer();
   if(!state.active || state.active.year!==state.year) return;
   if(!dayOnly){
     refreshControls();
     renderLegend();
     drawTrend();
   }
-  if(!dayOnly || state.chapter!=="season") renderInspector();
+  if(!dayOnly || !["terrain","season"].includes(state.chapter)) renderInspector();
   if(state.chapter!=="terrain"){
     renderTime();
     drawDaily();
   }
   if(state.hover && hoverAt) renderTooltip(state.hover,...hoverAt);
-  if(state.chapter==="rain" || rainFrame) updateRain();
   scheduleMap();
 }
 function stopPlaying(){
@@ -534,6 +536,7 @@ function showChapter(key){
 }
 function followScroll(){
   scroller=0;
+  if($("map-frame").classList.contains("expanded"))return;
   const limit=Math.min(innerHeight*.33,230);
   const active=sceneSections.find(element=>{
     const rect=element.getBoundingClientRect();
@@ -625,21 +628,43 @@ function setupControls(){
   sceneSections=[...document.querySelectorAll("[data-chapter]")];
   addEventListener("scroll",()=>{if(!scroller)scroller=requestAnimationFrame(followScroll);},{passive:true});
 }
+let terrainLoading;
+const isRasterScale=()=>state.scale==="terrain" && state.metric==="elevation";
+function prepareTerrain(){
+  if(terrain.heights)return Promise.resolve();
+  terrainLoading??=(async()=>{
+    if(!window.atlasTerrain){
+      const script=document.createElement("script");
+      script.src="data/terrain.js";
+      try{
+        await new Promise((resolve,reject)=>{
+          script.onload=resolve;script.onerror=()=>reject(new Error("地形文件读取失败"));
+          document.head.append(script);
+        });
+      }finally{script.remove();}
+    }
+    const source=window.atlasTerrain;
+    Object.assign(terrain,{grid:source.grid,heights:await unpack(source.elevation,Int16Array)});
+    sceneKey=null;
+  })().finally(()=>{terrainLoading=null;});
+  return terrainLoading;
+}
+function loadTerrainLayer(){
+  if(state.chapter!=="terrain"||!isRasterScale()||terrain.heights||terrainLoading)return;
+  const notice=$("view-status");
+  notice.hidden=false;notice.textContent="正在读取地形栅格…";
+  prepareTerrain().then(()=>{
+    notice.hidden=true;
+    if(state.chapter==="terrain"&&isRasterScale())update(false);
+  },error=>{notice.textContent="地形栅格读取失败";console.warn(error);});
+}
 async function init(){
-  const source=window.atlasTerrain;
-  const [shape,mask,heights]=await Promise.all([unpack(meta.regions),unpack(meta.regionMask,Uint16Array),unpack(source.elevation,Int16Array)]);
-  regions=shape;countyRaster=mask;terrain={grid:source.grid,heights,stats:source.stats||[]};
+  const [shape,mask]=await Promise.all([unpack(meta.regions),unpack(meta.regionMask,Uint16Array)]);
+  regions=shape;countyRaster=mask;terrain={stats:window.atlasTerrainSummary};
   regions.forEach((r,i)=>{r.index=i;});
   regionById=new Map(regions.map(r=>[r.id,r]));
   byLevel=Object.fromEntries(["province","city","county"].map(level=>[level,regions.filter(r=>r.level===level)]));
   provinces=byLevel.province;county=byLevel.county;
-  try {raster=createTerrainSurface(layer,terrain,countyRaster,displayGrid);}
-  catch(error) {console.warn("3D render unavailable:",error);}
-  if(!raster){
-    const replacement=layer.cloneNode();layer.replaceWith(replacement);layer=replacement;
-    raster=fallbackSurface(layer);mapView.pitch=0;
-    $("relief-scale").disabled=true;$("view-toggle").disabled=true;
-  }
   plantDrawing=botanicalRenderer($("plant"));
   setupControls();setupMap();resizeMap();
   new ResizeObserver(resizeMap).observe($("map-frame"));
