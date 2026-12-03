@@ -200,3 +200,12 @@ footer .shell{display:flex;justify-content:space-between;gap:12px}
   .time-slider input[type=range]{min-height:36px}
   .locate input,.compact button{min-height:40px}
 }
+
+.symbol-control,.basemap-control{display:inline-flex;align-items:center;gap:6px;color:#40564d;font-size:13px;white-space:nowrap}
+.symbol-control select{border:1px solid #d6dbcf;border-radius:6px;background:#fafbf6;padding:4px 6px}
+.basemap-control input{width:15px;height:15px;accent-color:var(--accent);margin:0}
+.legend-symbol{margin-top:4px;color:#4b5350;font-size:11px;line-height:1.25}
+@media(max-width:650px){
+  .symbol-control select,.basemap-control{min-height:44px}
+  .map-key{max-width:calc(100% - 115px)}
+}

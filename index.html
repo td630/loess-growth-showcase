@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f4ee">
   <meta name="description" content="1990–2010 年黄土高原热量生长季、逐日降水、气温与作物发育的交互三维图谱。">
   <title>塬上春秋｜黄土高原水热与作物生长图谱</title>
-  <link rel="stylesheet" href="atlas.css?v=20261203">
+  <link rel="stylesheet" href="atlas.css?v=symbols">
 </head>
 <body>
   <header class="site-header">
@@ -71,6 +71,8 @@
                 <div class="map-footer">
                   <div id="scales" class="scale-control" aria-label="空间尺度"></div>
                   <div class="view-controls">
+                    <label class="symbol-control">符号 <select id="map-symbol" aria-label="地图符号"></select></label>
+                    <label class="basemap-control"><input type="checkbox" id="elevation-base"> 高程底图</label>
                     <label class="pitch-label" hidden>夸张 <input id="relief-scale" type="range" min="1" max="48" value="28" aria-label="地形纵向夸张倍数"><output id="relief-scale-value">28×</output></label>
                   </div>
                 </div>
@@ -115,9 +117,7 @@
                 <div id="heat-detail" hidden>
                   <div class="focus-stat"><span id="heat-primary-label">当日平均气温</span><div><strong id="heat-primary">—</strong><small id="heat-unit">°C</small></div></div>
                   <div class="stat-grid"><div><span>当日地表短波辐射</span><strong id="solar-value">—</strong><small>MJ/m²/日</small></div><div><span>季内平均气温</span><strong id="heat-season">—</strong><small>°C</small></div></div>
-                  <label class="sun-control" for="sun-hour"><span>太阳时角</span><output id="sun-hour-value">13:00</output></label>
-                  <input id="sun-hour" type="range" min="6" max="18" step=".25" value="13" aria-label="光照方向的当地太阳时">
-                  <p class="inspector-note">色带对应气温或辐射。地形光效由当日短波辐射与太阳方向共同驱动。</p>
+                  <p class="inspector-note">切换气温或辐射指标。三维专题符号的大小随数值变化。</p>
                   <p class="inspector-source">气温源 · Zhao 等约 1 km · 行政区日均气温</p>
                 </div>
                 <div id="crop-detail" hidden>
@@ -171,7 +171,7 @@
         <div class="scene-mount"></div>
       </section>
       <section id="heat" class="chapter heat" data-chapter="heat" aria-labelledby="heat-title">
-        <header class="chapter-heading"><h2 id="heat-title">太阳照亮高原</h2><p>把气温色带与地表短波辐射叠合，转动视角比较受光坡面。</p></header>
+        <header class="chapter-heading"><h2 id="heat-title">太阳照亮高原</h2><p>比较逐日气温、季内均温与地表短波辐射。</p></header>
         <div class="scene-mount"></div>
       </section>
       <section id="crop" class="chapter crop" data-chapter="crop" aria-labelledby="crop-title">
@@ -185,7 +185,7 @@
       <details><summary>三维地形、坡度与坡向</summary><p>依据 DEM.tif 绘制三维地形。地形底图使用 0.025° 格内有效高程均值，边缘以最近有效高程延续表面。行政区汇总采用约 0.0083° 的派生地形格，按 WGS84 地面距离计算坡度。坡向从正北顺时针计，并按面积加权求圆周方向。邻域高差为展示格及周围共 3 × 3 格的最高与最低高程之差。纵向夸张仅用于显示。</p></details>
       <details><summary>热量生长季与行政区汇总</summary><p>生长季起止日和长度使用随资料提供的 SOS、EOS、GSL。识别口径为居中 5 日平均气温达到 10 °C 的最长连续时段，初日和终日均计入，日序保留闰日。区内按像元面积和行政区覆盖比例加权。</p></details>
       <details><summary>降水来源与粒子密度</summary><p>每日降水采用 CHM_PRE V2，源格间距 0.1°。季内降水为各生长季像元始日至终日内的降水之和，再按区域覆盖面积汇总。公开地图的逐日降水精度为 1 mm，粒子密度随区域雨量变化。</p></details>
-      <details><summary>气温、辐射与受光</summary><p>1990–2010 年日均气温采用 Zhao 等的 MLP MeanTEM，源格间距约 1 km。每个行政区的逐日气温按像元与行政区的交叠面积加权，公开值取整到 0.5 °C。季内均温按照各像元生长季的起止日计算，再按面积汇总。日累计地表短波下行辐射采用 NASA POWER ALLSKY_SFC_SW_DWN，源格间距 1°，采用 UTC 日，公开值取整到 1 MJ/m²/日。区域辐射用于调整照明强度，太阳时角改变照明方向。</p><p><a href="https://doi.org/10.11888/Atmos.tpdc.301341" target="_blank" rel="noopener noreferrer">Zhao 等 1 km 日均气温</a> · <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA POWER 地表辐射</a></p></details>
+      <details><summary>气温、辐射与受光</summary><p>1990–2010 年日均气温采用 Zhao 等的 MLP MeanTEM，源格间距约 1 km。每个行政区的逐日气温按像元与行政区的交叠面积加权，公开值取整到 0.5 °C。季内均温按照各像元生长季的起止日计算，再按面积汇总。日累计地表短波下行辐射采用 NASA POWER ALLSKY_SFC_SW_DWN，源格间距 1°，采用 UTC 日，公开值取整到 1 MJ/m²/日。</p><p><a href="https://doi.org/10.11888/Atmos.tpdc.301341" target="_blank" rel="noopener noreferrer">Zhao 等 1 km 日均气温</a> · <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA POWER 地表辐射</a></p></details>
       <details><summary>作物收获面积与发育动画</summary><p>14 类作物的收获面积采用 Li 等（2025）的年度估算。按作物格与行政区的交叠比例分摊面积，区内总面积用于详情，除以区内平方千米数后得到地图显示的收获面积密度。玉米和大豆根据地区热量生长季与日均气温推演积温阶段。冬小麦及其他作物的植株变化采用教学日历。形态图用于教学示意。冬小麦、玉米、大豆和水稻采用生成的写实阶段图，其余作物以植株结构绘制。</p><p><a href="https://doi.org/10.1038/s41597-025-05572-x" target="_blank" rel="noopener noreferrer">作物数据论文</a> · <a href="https://doi.org/10.6084/m9.figshare.26028769" target="_blank" rel="noopener noreferrer">原始数据集</a></p></details>
     </section>
   </main>
@@ -196,8 +196,9 @@
   <script src="map-math.js" defer></script>
   <script src="terrain-view.js" defer></script>
   <script src="plant-view.js?v=20261203" defer></script>
-  <script src="atlas.js" defer></script>
-  <script src="atlas-map.js" defer></script>
+  <script src="atlas.js?v=symbols" defer></script>
+  <script src="map-symbols.js" defer></script>
+  <script src="atlas-map.js?v=symbols" defer></script>
 </body>
 </html>
 

@@ -47,7 +47,7 @@ const scaleNames={auto:"自动",terrain:"地形底图",province:"省级",city:"�
 const cropCodes=new Map(meta.crops);
 const state={year:2010,day:201,chapter:"terrain",metric:"elevation",scale:"province",autoScale:false,crop:"whea",
   cropView:"area",trendMetric:"gsl",selected:"plateau",active:null,hover:null,timer:null,
-  hour:13,particles:true};
+  particles:true};
 const registry=window.atlasAssets=new Map(),loaded=new Map(),pendingYears=new Map();
 const chapterDays=new Map(), chapterLayers={terrain:"elevation",season:"gsl",rain:"dayRain",heat:"dayTemp"};
 let regions,regionById,county,provinces,byLevel,countyRaster,plantDrawing;
@@ -191,11 +191,19 @@ function sunValue(){
 }
 function renderLegend(){
   const key=currentLayer(),m=metrics[key];
+  const {gradient,ticks}=symbolLegendRamp(key);
   const base=`<div class="legend-label"><span>${m.name}</span><small>${m.unit}</small></div>`;
   $("legend").innerHTML=key==="phase"?base+`<div class="legend-classes">${phases.map((text,i)=>
     `<span><i style="background:${phaseColors[i]}"></i>${text}</span>`).join("")}</div>`:
-    base+`<div class="legend-gradient" style="background:linear-gradient(90deg,${m.colors.join(",")})"></div>
-      <div class="legend-ticks">${m.ticks.map(t=>`<span>${t}</span>`).join("")}</div>`;
+    base+`<div class="legend-gradient" style="background:linear-gradient(90deg,${gradient})"></div>
+      <div class="legend-ticks">${ticks.map(t=>`<span>${t}</span>`).join("")}</div>`;
+  const encoding=symbolLegend(key);
+  if(encoding){
+    const note=document.createElement("div");
+    note.className="legend-symbol";
+    note.textContent=encoding+(state.scale==="grid"?" · 栅格按视图抽样":"");
+    $("legend").append(note);
+  }
   $("map-resolution").textContent=state.scale==="terrain"?
     (key==="elevation"?"0.025° 高程底图":"县域 · 区内面积加权"):
     `${scaleNames[state.scale]} · 区内面积加权`;
@@ -282,8 +290,6 @@ function renderInspector(){
     $("heat-primary").textContent=fmt(isRadiation?sun:state.metric==="temp"?temp:daily);
     $("solar-value").textContent=fmt(sun);
     $("heat-season").textContent=fmt(temp);
-    const hour=Math.floor(state.hour), mins=Math.round((state.hour-hour)*60);
-    $("sun-hour-value").textContent=`${String(hour).padStart(2,"0")}:${String(mins).padStart(2,"0")}`;
   }
 }
 function renderTime() {
@@ -532,7 +538,7 @@ function showChapter(key){
     if(link.dataset.nav===key)link.setAttribute("aria-current","location");
     else link.removeAttribute("aria-current");
   }
-  resizeMap();update(false);
+  mapChapterChanged();resizeMap();update(false);
 }
 function followScroll(){
   scroller=0;
@@ -591,7 +597,6 @@ function setupControls(){
     if(b?.dataset.plantDay){stopPlaying();setDay(Number(b.dataset.plantDay));}
   };
   $("particle-toggle").onclick=()=>{state.particles=!state.particles;update(false);};
-  $("sun-hour").oninput=()=>{state.hour=Number($("sun-hour").value);renderInspector();scheduleMap();};
   $("trend-metric").onchange=()=>{state.trendMetric=$("trend-metric").value;drawTrend();};
   $("day").oninput=()=>setDay(Number($("day").value));
   $("play").onclick=()=>{

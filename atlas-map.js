@@ -6,13 +6,13 @@ const compactMap=matchMedia("(max-width: 650px), (pointer: coarse)");
 const zoneGrid=displayGrid;
 let flatGrid, touchOrbit=false, visibleMap=true;
 const homePitch=46*Math.PI/180;
-const mapView={width:0,height:0,dpr:1,cx:0,cy:0,cz:0,k:1,home:1,layoutScale:1,bearing:0,pitch:0,mode:"2D",distance:1,heightScale:0,relief:28};
+const mapView={width:0,height:0,dpr:1,cx:0,cy:0,cz:0,k:1,home:1,layoutScale:1,bearing:0,pitch:0,mode:"2D",symbol2D:"fill",symbol3D:"column",elevationBase:false,distance:1,heightScale:0,relief:28};
 const cities=[
   [101.78,36.62,"西宁"],[103.83,36.06,"兰州"],[106.24,38.49,"银川"],
   [109.73,38.29,"榆林"],[109.49,36.59,"延安"],[108.94,34.34,"西安"],
   [112.55,37.87,"太原"],[111.52,36.09,"临汾"],[112.43,34.67,"洛阳"],
 ];
-let terrain, raster, frameRequested=false, hoverAt, sceneKey, scene, solarKey, sunlight;
+let terrain, raster, frameRequested=false, hoverAt, sceneKey, scene;
 let rainFrame=0, drops=[], rainStamp="";
 const rainContext=effects.getContext("2d");
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -25,11 +25,11 @@ function elevation(lon,lat) {
   const u=x-col,v=y-row;
   return (a[row*g.w+col]*(1-u)+a[row*g.w+right]*u)*(1-v)+(a[bottom*g.w+col]*(1-u)+a[bottom*g.w+right]*u)*v;
 }
-function viewPoint(lon,lat,h=mapView.mode==="3D"?elevation(lon,lat):0) {
+function viewPoint(lon,lat,h=terrainPerspective()&&raster?elevation(lon,lat):0) {
   return AtlasMath.project(mapView,...AtlasMath.world(lon,lat),h);
 }
 function lonLat(x,y,iterations=6) {
-  if(mapView.mode==="2D")return AtlasMath.geographic(...AtlasMath.unproject(mapView,x,y,0));
+  if(!terrainPerspective()||!raster)return AtlasMath.geographic(...AtlasMath.unproject(mapView,x,y,0));
   let height=mapView.cz, world;
   for(let i=0;i<iterations;i++) {
     world=AtlasMath.unproject(mapView,x,y,height);
@@ -42,7 +42,7 @@ function lonLat(x,y,iterations=6) {
 }
 function recomputeCamera() {
   const v=mapView;
-  const threeD=v.mode==="3D";
+  const threeD=terrainPerspective()&&Boolean(raster);
   v.cz=threeD?elevation(...AtlasMath.geographic(v.cx,v.cy)):0;
   v.heightScale=threeD?v.relief/111200/Math.sqrt(Math.max(1,v.k/v.home/4)):0;
   v.distance=Math.max(v.height,v.width*.66)/v.k*(2.15+.4*Math.sin(v.pitch));
@@ -113,7 +113,7 @@ function resizeMap(){
     const w=Math.round(v.width*v.dpr),h=Math.round(v.height*v.dpr);
     if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h;}
   }
-  if(mapView.mode==="3D") resizeTerrain();
+  if(terrainPerspective()&&raster)resizeTerrain();
   if(!was) resetMap();
   else {
     const next=fitScale(regions[0].bounds), ratio=next/v.layoutScale;
@@ -180,33 +180,21 @@ function adminValues(key,scale,densityKey){
   });
   return array;
 }
-function sunlightFor(){
-  if(!state.active || state.chapter!=="heat")return null;
-  const tag=`${state.year}/${state.day}/${state.scale}`;
-  if(tag===solarKey)return sunlight;
-  solarKey=tag;
-  const array=new Int16Array(county.length+1).fill(NA);
-  for(let i=0;i<county.length;i++){
-    const value=regionalValue(adminRegion(county[i]),"solar");
-    if(valid(value))array[i+1]=Math.round(value*100);
-  }
-  sunlight={grid:displayGrid,array,admin:true};
-  return sunlight;
-}
 function scheduleMap(){
   if(frameRequested || !regions) return;
   frameRequested=true;
   requestAnimationFrame(()=>{frameRequested=false;drawMap();});
 }
-function drawOutline(region){
+function drawOutline(region,context=ctx,closed=false){
   for(const poly of region.shape) for(const ring of poly) {
     let started=false;
     for(const [lon,lat] of ring) {
       const [x,y,w]=viewPoint(lon,lat);
       if(w<=.12) {started=false;continue;}
-      if(!started){ctx.moveTo(x,y);started=true;}
-      else ctx.lineTo(x,y);
+      if(!started){context.moveTo(x,y);started=true;}
+      else context.lineTo(x,y);
     }
+    if(closed&&started)context.closePath();
   }
 }
 const regionPaths=new WeakMap();
@@ -246,36 +234,56 @@ function colorFor(item,value,ramp){
 let flatStamp;
 function drawFlatRegions(item,view){
   const {width,height,dpr,k,cx,cy}=view;
-  const key=[width,height,dpr,k,cx,cy].join("/");
+  const symbol=activeSymbol();
+  const key=[width,height,dpr,k,cx,cy,symbol,view.elevationBase&&Boolean(terrain.heights)].join("/");
   if(flatStamp?.item===item && flatStamp.key===key)return;
   flatStamp={item,key};
   const c=flatCtx;
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,width,height);
+  const hasRelief=paintElevationBase(c,view);
   c.translate(width/2,height/2);c.scale(k,k);c.translate(-cx,-cy);
   const west=100+(cx-width/(2*k))/AtlasMath.fixedX,east=100+(cx+width/(2*k))/AtlasMath.fixedX;
   const south=42-cy-height/(2*k),north=42-cy+height/(2*k);
-  const ramp=metrics[item.key].colors.map(rgb), values=new Map();
-  county.forEach((unit,i)=>values.set(adminRegion(unit),item.array[i+1]));
+  const ramp=metrics[item.key].colors.map(rgb), values=regionLayerValues(item);
   c.strokeStyle="#384b6b94";c.lineWidth=(state.scale==="county"?.6:.8)/k;c.lineJoin="round";
   const paths=[];
   for(const unit of adminRegions()){
     const [left,bottom,right,top]=unit.bounds;
     if(right<west||left>east||top<south||bottom>north)continue;
     const path=regionPath(unit);
-    c.fillStyle=`rgb(${colorFor(item,values.get(unit),ramp).join(",")})`;
-    c.fill(path,"evenodd");paths.push(path);
+    if(symbol==="fill"){
+      c.fillStyle=`rgb(${colorFor(item,values.get(unit),ramp).join(",")})`;
+      c.globalAlpha=hasRelief?.57:1;
+      c.fill(path,"evenodd");c.globalAlpha=1;
+    }else if(!hasRelief){
+      c.fillStyle="#e4e9dd";
+      c.fill(path,"evenodd");
+    }
+    paths.push(path);
   }
   for(const path of paths)c.stroke(path);
+}
+function drawSymbolBase(view){
+  const {width,height,dpr,k,cx,cy,pitch,bearing}=view;
+  const key=["base",width,height,dpr,k,cx,cy,pitch,bearing,view.elevationBase&&Boolean(terrain.heights)].join("/");
+  if(flatStamp?.key===key)return;
+  flatStamp={item:null,key};
+  const c=flatCtx;
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,width,height);
+  if(!paintElevationBase(c,view)){
+    c.beginPath();drawOutline(regions[0],c,true);c.fillStyle="#e3e9dc";c.fill("evenodd");
+  }
 }
 function drawMap(){
   const v=mapView,{dpr:d,width:w,height:h,k}=v;
   if(!w||!h)return;
   const item=layersFor();
-  const threeD=v.mode==="3D";
-  const flatAdmin=!threeD&&item.admin;
-  layer.hidden=!threeD;flatCanvas.hidden=threeD;
-  if(threeD)raster.draw(item,v,sunlightFor());
+  const relief3D=terrainPerspective()&&Boolean(raster);
+  const flatAdmin=v.mode==="2D"&&item.admin;
+  layer.hidden=!relief3D;flatCanvas.hidden=relief3D;
+  if(relief3D)raster.draw(item,v,null);
   else if(flatAdmin)drawFlatRegions(item,v);
+  else if(v.mode==="3D"||activeSymbol()!=="fill")drawSymbolBase(v);
   else {
     flatStamp=null;
     flatGrid??=flatGridSurface();
@@ -306,10 +314,14 @@ function drawMap(){
     ctx.beginPath();drawOutline(state.hover.cur);ctx.strokeStyle="#fffcee";ctx.lineWidth=2.35;ctx.stroke();
   }
 
-  const labels=state.scale==="province"?provinces.map(r=>[...r.center,r.name.replace(/省|回族自治区|自治区/g,"")]):cities;
+  drawMapSymbols(item);
+  const symbol=activeSymbol();
+  const labels=state.scale==="province"?provinces.map(r=>[...r.center,r.name.replace(/省|回族自治区|自治区/g,"")]):
+    symbol==="fill"?cities:[];
   ctx.font='700 12px "Microsoft YaHei", sans-serif';ctx.textBaseline="middle";
   for(const [lon,lat,name] of labels){
-    const [x,y,depth]=viewPoint(lon,lat);
+    const [x,anchorY,depth]=viewPoint(lon,lat);
+    const y=anchorY+(symbol==="fill"?0:24);
     if(depth<=.12 || x<21 || x>w-42 || y<30 || y>h-34) continue;
     if(state.scale!=="province"){
       ctx.beginPath();ctx.arc(x,y,2.7,0,2*Math.PI);ctx.fillStyle="#fffbef";ctx.fill();
@@ -349,8 +361,8 @@ function eventXY(event,element=surface) {
 }
 function hitAt(x,y) {
   const approx=lonLat(x,y);
-  if(mapView.mode==="2D")return isRasterScale()?gridAt(...approx):flatHit(...approx);
-  raster.draw(layersFor(),mapView,sunlightFor());
+  if(!terrainPerspective()||!raster)return pickSymbol(x,y)||(isRasterScale()?gridAt(...approx):flatHit(...approx));
+  raster.draw(layersFor(),mapView,null);
   const index=raster.pick(x,y);
   return index<0?null:hitFor(index,...approx);
 }
@@ -381,36 +393,75 @@ function syncMapView(){
   const threeD=mapView.mode==="3D";
   const button=$("view-toggle"), touch=$("touch-orbit");
   button.textContent=mapView.mode;
-  button.title=threeD?"切换到 2D 平面":"切换到 3D 地形";
+  button.title=threeD?"切换到 2D 平面":state.chapter==="terrain"?"切换到 3D 高程":"切换到 3D 专题符号";
   button.setAttribute("aria-label",`当前 ${mapView.mode}，${button.title}`);
   touch.hidden=!(threeD&&compactMap.matches);
-  $("relief-scale").closest(".pitch-label").hidden=!threeD;
-  $("sun-hour").disabled=!threeD;
+  $("relief-scale").closest(".pitch-label").hidden=!terrainPerspective();
+  $("elevation-base").closest("label").hidden=threeD;
+  const select=$("map-symbol"),group=threeD?"raised":"flat";
+  select.closest("label").hidden=terrainPerspective();
+  if(select.dataset.group!==group){
+    const options=threeD?raisedSymbols:flatSymbols;
+    select.replaceChildren(...Object.entries(options).map(([key,label])=>new Option(label,key)));
+    select.dataset.group=group;
+  }
+  select.value=threeD?mapView.symbol3D:mapView.symbol2D;
   $("map-help").textContent=compactMap.matches?
     (threeD?`点按选区 · 双指缩放 · 单指${touchOrbit?"旋转和俯仰":"平移"}`:"点按选区 · 单指平移 · 双指缩放"):
     (threeD?"左键平移 · 右键拖动旋转和俯仰 · 滚轮缩放":"拖动平移 · 滚轮缩放 · 双击聚焦");
 }
-async function setMapView(mode){
-  const button=$("view-toggle"), notice=$("view-status");
-  notice.hidden=true;
-  if(mode==="3D"&&!raster){
-    button.disabled=true;notice.hidden=false;notice.textContent="正在加载 3D 地形…";
-    try{
-      await prepareTerrain();
-      raster=createTerrainSurface(layer,terrain,countyRaster,zoneGrid,compactMap.matches);
-      if(!raster)throw new Error("WebGL 2 unavailable");
-      notice.hidden=true;
-    }catch(error){
-      console.warn(error);
-      notice.textContent="当前设备无法打开 3D 地形";
-      return;
-    }finally{button.disabled=false;}
-  }
+let preparingTerrainView=false;
+async function ensureTerrainView(){
+  if(!terrainPerspective()||raster||preparingTerrainView)return;
+  preparingTerrainView=true;
+  const notice=$("view-status");
+  notice.textContent="正在加载 3D 高程…";notice.hidden=false;
+  try{
+    await prepareTerrain();
+    if(!terrainPerspective())return;
+    raster=createTerrainSurface(layer,terrain,countyRaster,zoneGrid,compactMap.matches);
+    if(!raster)throw new Error("WebGL 2 unavailable");
+    resizeTerrain();recomputeCamera();scheduleMap();notice.hidden=true;
+  }catch(error){
+    if(!terrainPerspective())return;
+    console.warn(error);
+    setMapView("2D");
+    notice.textContent="当前设备无法打开 3D 高程，仍可使用二维高程底图";
+    notice.hidden=false;
+  }finally{preparingTerrainView=false;}
+}
+function mapChapterChanged(){
+  $("view-status").hidden=true;
+  syncMapView();recomputeCamera();
+  ensureTerrainView();
+}
+function setMapView(mode){
   mapView.mode=mode;
   mapView.bearing=0;mapView.pitch=mode==="3D"?homePitch:0;
   state.hover=null;hoverAt=null;$("map-tooltip").hidden=true;
-  if(mode==="3D")resizeTerrain();
-  syncMapView();recomputeCamera();scheduleMap();
+  mapChapterChanged();
+  if(terrainPerspective()&&raster)resizeTerrain();
+  renderLegend();scheduleMap();
+}
+async function setElevationBase(){
+  const input=$("elevation-base"),notice=$("view-status");
+  mapView.elevationBase=input.checked;
+  scheduleMap();
+  if(!input.checked||terrain.heights){
+    if(mapView.mode==="2D")notice.hidden=true;
+    return;
+  }
+  notice.textContent="正在读取高程底图…";notice.hidden=false;
+  try{
+    await prepareTerrain();
+    if(mapView.mode==="2D")notice.hidden=true;
+  }catch(error){
+    console.warn(error);
+    mapView.elevationBase=false;input.checked=false;
+    if(mapView.mode==="2D"){
+      notice.textContent="高程底图读取失败";notice.hidden=false;
+    }
+  }finally{scheduleMap();}
 }
 function setupMap(){
   const pointers=new Map();
@@ -451,7 +502,7 @@ function setupMap(){
     }
     if(e.pointerType==="touch")return;
     const geo=lonLat(...p);
-    hoverAt=p;state.hover=mapView.mode==="2D"&&!isRasterScale()?flatHit(...geo):gridAt(...geo);
+    hoverAt=p;state.hover=pickSymbol(...p)||(!terrainPerspective()&&!isRasterScale()?flatHit(...geo):gridAt(...geo));
     renderTooltip(state.hover,...p);scheduleMap();
   });
   const release=(e,canceled)=>{
@@ -497,6 +548,13 @@ function setupMap(){
   $("zoom-out").onclick=()=>zoom(1/1.42);
   $("reset").onclick=resetMap;
   $("view-toggle").onclick=()=>setMapView(mapView.mode==="2D"?"3D":"2D");
+  $("map-symbol").onchange=event=>{
+    const mode=mapView.mode==="2D"?"symbol2D":"symbol3D";
+    mapView[mode]=event.target.value;
+    state.hover=null;hoverAt=null;$("map-tooltip").hidden=true;
+    renderLegend();scheduleMap();
+  };
+  $("elevation-base").onchange=setElevationBase;
   $("touch-orbit").onclick=()=>{
     touchOrbit=!touchOrbit;
     $("touch-orbit").setAttribute("aria-pressed",String(touchOrbit));
@@ -614,8 +672,11 @@ function flatGridSurface(){
         buffer.putImageData(image,0,0);prior=item;
       }
       const d=view.dpr;
-      c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,view.width,view.height);c.imageSmoothingEnabled=false;
+      c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,view.width,view.height);
+      if(paintElevationBase(c,view))c.globalAlpha=.58;
+      c.imageSmoothingEnabled=false;
       c.drawImage(tmp,...viewPoint(g.x,g.y).slice(0,2),g.w*g.dx*AtlasMath.fixedX*view.k,g.h*g.dy*view.k);
+      c.globalAlpha=1;
     },
   };
 }
