@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f4ee">
   <meta name="description" content="1990–2010 年黄土高原热量生长季、逐日降水、气温与作物发育的交互三维图谱。">
-  <title>原上生长季｜黄土高原水热与粮食图谱 · 公开展示版</title>
-  <link rel="stylesheet" href="atlas.css">
+  <title>塬上春秋｜黄土高原水热与作物生长图谱</title>
+  <link rel="stylesheet" href="atlas.css?v=20261203">
 </head>
 <body>
   <header class="site-header">
     <div class="shell header-inner">
-      <a href="#top" class="brand"><i aria-hidden="true"></i><span>原上生长季</span></a>
+      <a href="#top" class="brand"><i aria-hidden="true"></i><span>塬上春秋</span></a>
       <nav aria-label="图谱目录">
         <a href="#terrain" data-nav="terrain" aria-current="location">地形</a>
         <a href="#season" data-nav="season">生长季</a>
@@ -25,7 +25,7 @@
   </header>
   <main id="top" class="shell">
     <div class="intro">
-      <div><p class="kicker"><span></span> 黄土高原 · 公开展示版</p><h1>水热条件下的<span>粮食生长轨迹</span></h1></div>
+      <div><p class="kicker"><span></span> 黄土高原 · 公开展示版</p><h1>塬上春秋</h1><p class="atlas-subtitle">黄土高原水热与作物生长图谱</p></div>
       <p class="intro-note">绕黄土高原观察山地、河谷和坡面。切换省、市、县，查看地形、水热与作物。</p>
     </div>
     <div id="story">
@@ -186,16 +186,16 @@
       <details><summary>热量生长季与行政区汇总</summary><p>生长季起止日和长度使用随资料提供的 SOS、EOS、GSL。识别口径为居中 5 日平均气温达到 10 °C 的最长连续时段，初日和终日均计入，日序保留闰日。区内按像元面积和行政区覆盖比例加权。</p></details>
       <details><summary>降水来源与粒子密度</summary><p>每日降水采用 CHM_PRE V2，源格间距 0.1°。季内降水为各生长季像元始日至终日内的降水之和，再按区域覆盖面积汇总。公开地图的逐日降水精度为 1 mm，粒子密度随区域雨量变化。</p></details>
       <details><summary>气温、辐射与受光</summary><p>1990–2010 年日均气温采用 Zhao 等的 MLP MeanTEM，源格间距约 1 km。每个行政区的逐日气温按像元与行政区的交叠面积加权，公开值取整到 0.5 °C。季内均温按照各像元生长季的起止日计算，再按面积汇总。日累计地表短波下行辐射采用 NASA POWER ALLSKY_SFC_SW_DWN，源格间距 1°，采用 UTC 日，公开值取整到 1 MJ/m²/日。区域辐射用于调整照明强度，太阳时角改变照明方向。</p><p><a href="https://doi.org/10.11888/Atmos.tpdc.301341" target="_blank" rel="noopener noreferrer">Zhao 等 1 km 日均气温</a> · <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA POWER 地表辐射</a></p></details>
-      <details><summary>作物收获面积与发育动画</summary><p>14 类作物的收获面积采用 Li 等（2025）的年度估算。按作物格与行政区的交叠比例分摊面积，区内总面积用于详情，除以区内平方千米数后得到地图显示的收获面积密度。玉米和大豆根据地区热量生长季与日均气温推演积温阶段。冬小麦及其他作物的植株变化采用教学日历。</p><p><a href="https://doi.org/10.1038/s41597-025-05572-x" target="_blank" rel="noopener noreferrer">作物数据论文</a> · <a href="https://doi.org/10.6084/m9.figshare.26028769" target="_blank" rel="noopener noreferrer">原始数据集</a></p></details>
+      <details><summary>作物收获面积与发育动画</summary><p>14 类作物的收获面积采用 Li 等（2025）的年度估算。按作物格与行政区的交叠比例分摊面积，区内总面积用于详情，除以区内平方千米数后得到地图显示的收获面积密度。玉米和大豆根据地区热量生长季与日均气温推演积温阶段。冬小麦及其他作物的植株变化采用教学日历。形态图用于教学示意。冬小麦、玉米、大豆和水稻采用生成的写实阶段图，其余作物以植株结构绘制。</p><p><a href="https://doi.org/10.1038/s41597-025-05572-x" target="_blank" rel="noopener noreferrer">作物数据论文</a> · <a href="https://doi.org/10.6084/m9.figshare.26028769" target="_blank" rel="noopener noreferrer">原始数据集</a></p></details>
     </section>
   </main>
-  <footer><div class="shell"><span>原上生长季</span><span>黄土高原 · 互联网地图作业</span></div></footer>
+  <footer><div class="shell"><span>塬上春秋</span><span>黄土高原 · 互联网地图作业</span></div></footer>
   <script src="data/geo.js"></script>
   <script src="data/trends.js"></script>
   <script src="data/terrain-summary.js"></script>
   <script src="map-math.js" defer></script>
   <script src="terrain-view.js" defer></script>
-  <script src="plant-view.js" defer></script>
+  <script src="plant-view.js?v=20261203" defer></script>
   <script src="atlas.js" defer></script>
   <script src="atlas-map.js" defer></script>
 </body>
